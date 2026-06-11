@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced ARV Clinical Decision Support System & Guide</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&family=IBM+Plex+Mono:wght@400;600;700&display=swap');
+        body { font-family: 'Sarabun', sans-serif; }
+        .font-mono-custom { font-family: 'IBM Plex Mono', monospace; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+
+    <header class="bg-blue-800 text-white shadow-md py-5 px-6">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div>
+                <h1 class="text-2xl font-bold flex items-center gap-2">🩺 ระบบสนับสนุนการตัดสินใจและคู่มือปรับสูตรยา ARV</h1>
+                <p class="text-xs text-blue-200 mt-0.5">ครอบคลุมการปรับสูตรดื้อยา (Second-line), PrEP, Dual Regimen และผลข้างเคียงแทรกซ้อน</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <a href="#calculator-section" class="bg-blue-700 hover:bg-blue-600 border border-blue-500 text-xs font-bold px-3 py-2 rounded-md transition text-center">📊 ระบบคำนวณอัตโนมัติ</a>
+                <a href="#guide-section" class="bg-teal-700 hover:bg-teal-600 border border-teal-500 text-xs font-bold px-3 py-2 rounded-md transition text-center">📖 คู่มือยาลัด (Cheat Sheet)</a>
+                <span class="bg-blue-900 text-xs px-3 py-2 rounded-md border border-blue-700 font-mono-custom hidden sm:inline-block">Hospital Formulary v2026.8</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-4 md:p-6 space-y-12">
+        
+        <section id="calculator-section" class="scroll-mt-6">
+            <div class="flex items-center gap-2 mb-4">
+                <span class="text-2xl">📊</span>
+                <h2 class="text-xl font-bold text-slate-900">ระบบประมวลผลและวิเคราะห์สูตรยาต้านไวรัสแบบอัตโนมัติ</h2>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 space-y-6">
+                    <div class="bg-white rounded-xl shadow-sm p-5 border border-slate-200">
+                        <h3 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2 border-b border-slate-100 pb-2">
+                            <span class="text-blue-600">👤</span> 1. ข้อมูลสูตรยาเดิม ผลแลป และเงื่อนไขเฉพาะของผู้ป่วย
+                        </h3>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">สูตรยา ARV ในปัจจุบัน</label>
+                                <select id="currentRegimen" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="TLD" selected>TDF/3TC/DTG (300/300/50 mg) [ยารวม TLD]</option>
+                                    <option value="TEE">TDF + Emtricitabine + EFV (สูตรเดิมแกน EFV)</option>
+                                    <option value="AZT_3TC_NVP">AZT + 3TC + NVP (สูตรเดิมแกน NVP)</option>
+                                    <option value="PrEP_User">ไม่ได้ติดเชื้อ (มาขอรับยาป้องกัน PrEP)</option>
+                                    <option value="other">สูตรอื่นๆ / ยาแยกเม็ด</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-blue-700 uppercase mb-1">Creatinine Clearance: CrCl (mL/min)</label>
+                                <input type="number" id="crcl" value="65" min="0" class="w-full bg-blue-50 border-2 border-blue-400 rounded-lg px-3 py-1.5 text-base font-bold text-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">น้ำหนักตัวผู้ป่วย (Body Weight - kg)</label>
+                                <input type="number" id="weight" value="55" min="0" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <p class="text-[11px] text-slate-400 mt-0.5">*จำเป็นต่อการพิจารณาขนาดโดสของ EFV และ AZT</p>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">ผลตรวจ HBsAg (ไวรัสตับอักเสบบี)</label>
+                                <select id="hbsag" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="negative">Negative (ไม่มีภาวะติดเชื้อร่วม)</option>
+                                    <option value="positive">Positive (มีติดเชื้อ HBV ร่วมด้วย)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 pt-4 border-t border-slate-200 space-y-3">
+                            <span class="block text-xs font-bold text-slate-700 uppercase">🚨 ภาวะแทรกซ้อนหรือผลข้างเคียงที่ต้องการให้หลีกเลี่ยง (ติ๊กเลือกถ้ามี):</span>
+                            
+                            <div class="grid grid-cols-1 gap-2 text-xs">
+                                <label class="flex items-start gap-3 bg-red-50 text-red-900 p-3 rounded-lg border border-red-200 cursor-pointer hover:bg-red-100 transition">
+                                    <input type="checkbox" id="treatmentFailure" class="rounded text-red-600 mt-1">
+                                    <div>
+                                        <strong class="block text-sm">Treatment Failure / ล้มเหลวจากสูตรแรก (ดื้อยา)</strong>
+                                        <span class="text-[11px] text-red-800 font-semibold block mt-0.5">
+                                            [ เกณฑ์ประเมิน: 1. HIV Viral Load &gt; 1,000 copies/mL ติดกัน 2 ครั้ง (ห่างกัน 3-6 เดือน) หลังกินยาสม่ำเสมอ ] <br>
+                                            [ หรือ 2. CD4 ลดต่ำกว่าเดิม หรือลดเกิน 50% / มีโรคติดเชื้อฉวยโอกาสรุนแรงโผล่ขึ้นมาใหม่หลังกินยาครบ 6 เดือน ]
+                                        </span>
+                                    </div>
+                                </label>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2 text-xs">
+                                <label class="flex items-center gap-2 bg-amber-50 text-amber-900 p-2.5 rounded-lg border border-amber-200 cursor-pointer hover:bg-amber-100 transition">
+                                    <input type="checkbox" id="avoidTDF" class="rounded text-amber-600">
+                                    <div>
+                                        <strong class="block">เสี่ยงกระดูกพรุน / ไตบกพร่อง</strong>
+                                        <span class="text-[11px] text-amber-700">*หลีกเลี่ยงกลุ่มยาแกน TDF</span>
+                                    </div>
+                                </label>
+
+                                <label class="flex items-center gap-2 bg-slate-50 text-slate-800 p-2.5 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-100 transition">
+                                    <input type="checkbox" id="avoidEFV" class="rounded text-slate-600">
+                                    <div>
+                                        <strong class="block">นอนไม่หลับ / มีปัญหาสุขภาพจิต</strong>
+                                        <span class="text-[11px] text-slate-500">*หลีกเลี่ยง EFV (เวียนศีรษะ/ซึมเศร้า)</span>
+                                    </div>
+                                </label>
+
+                                <label class="flex items-center gap-2 bg-orange-50 text-orange-900 p-2.5 rounded-lg border border-orange-200 cursor-pointer hover:bg-orange-100 transition">
+                                    <input type="checkbox" id="hasAnemia" class="rounded text-orange-600">
+                                    <div>
+                                        <strong class="block">มีภาวะซีดรุนแรง (Anemia)</strong>
+                                        <span class="text-[11px] text-orange-700">*หลีกเลี่ยง AZT (เสี่ยงกดไขกระดูก)</span>
+                                    </div>
+                                </label>
+
+                                <label class="flex items-center gap-2 bg-purple-50 text-purple-900 p-2.5 rounded-lg border border-purple-200 cursor-pointer hover:bg-purple-100 transition">
+                                    <input type="checkbox" id="avoidPI" class="rounded text-purple-600">
+                                    <div>
+                                        <strong class="block">ไขมันเลือดสูง / เสี่ยงโรคหัวใจ</strong>
+                                        <span class="text-[11px] text-purple-700">*ระวังกลุ่ม PI (Lopinavir+Ritonavir)</span>
+                                    </div>
+                                </label>
+
+                                <label class="flex items-center gap-2 bg-rose-50 text-rose-900 p-2.5 rounded-lg border border-rose-200 cursor-pointer hover:bg-rose-100 transition">
+                                    <input type="checkbox" id="allergyNNRTI" class="rounded text-rose-600">
+                                    <div>
+                                        <strong class="block">มีประวัติแพ้ยากลุ่ม NNRTI</strong>
+                                        <span class="text-[11px] text-rose-700">*ห้ามใช้ยา Efavirenz, Rilpivirine</span>
+                                    </div>
+                                </label>
+
+                                <label class="flex items-center gap-2 bg-yellow-50 text-yellow-950 p-2.5 rounded-lg border border-yellow-200 cursor-pointer hover:bg-yellow-100 transition">
+                                    <input type="checkbox" id="severeHepatic" class="rounded text-yellow-600">
+                                    <div>
+                                        <strong class="block">ตับอักเสบรุนแรง (Hepatic Imp.)</strong>
+                                        <span class="text-[11px] text-yellow-800">*เลี่ยงยากลุ่มที่มีพิษต่อตับสูง</span>
+                                    </div>
+                                </label>
+                            </div>
+
+                            <div class="grid grid-cols-1 text-xs pt-1">
+                                <label class="flex items-center gap-2 bg-indigo-50 text-indigo-900 p-2.5 rounded-lg border border-indigo-200 cursor-pointer hover:bg-indigo-100 transition">
+                                    <input type="checkbox" id="requestDual" class="rounded text-indigo-600">
+                                    <div>
+                                        <strong class="block">ต้องการปรับเป็น Dual Regimen (ยา 2 ตัวสำหรับผู้ที่กดไวรัสสำเร็จแล้ว)</strong>
+                                        <span class="text-[11px] text-indigo-700">เพื่อลดสารเคมีสะสมระยะยาวในผู้ป่วยที่ไม่มีประวัติดื้อยา</span>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm p-5 border border-slate-200">
+                        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-2 mb-3">
+                            <span class="text-emerald-600">📦</span> 2. รายการยาในคลังของโรงพยาบาล (ครอบคลุมครบ 12 รายการ)
+                        </h3>
+                        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2 text-[11px] font-mono-custom text-slate-600">
+                            <div class="p-2 bg-slate-50 rounded border border-slate-200">• DTG (50 mg)</div>
+                            <div class="p-2 bg-slate-50 rounded border border-slate-200">• Rilpivirine (25 mg)</div>
+                            <div class="p-2 bg-slate-50 rounded border border-slate-200">• Efavirenz (200 mg)</div>
+                            <div class="p-2 bg-slate-50 rounded border border-slate-200">• 3TC (150 mg)</div>
+                            <div class="p-2 bg-slate-50 rounded border border-slate-200">• TAF (25 mg)</div>
+                            <div class="p-2 bg-slate-50 rounded border border-slate-200">• TDF (300 mg)</div>
+                            <div class="p-2 bg-slate-50 rounded border border-slate-200">• AZT (100 mg)</div>
+                            <div class="p-2 bg-slate-50 rounded border border-slate-200">• Lopinavir+Ritonavir (200+50 mg)</div>
+                            <div class="p-2 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded font-semibold">• Emtricitabine+TAF (200/25 mg)</div>
+                            <div class="p-2 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded font-semibold">• TDF+Emtricitabine (300+200 mg)</div>
+                            <div class="p-2 bg-blue-50 border border-blue-200 text-blue-900 rounded font-bold">• TDF/3TC/DTG [TLD]</div>
+                            <div class="p-2 bg-pink-50 border border-pink-200 text-pink-900 rounded font-bold">• DTG/FTC/TAF [KOCITAF]</div>
+                        </div>
+                    </div>
+
+                    <button onclick="calculateAdvancedARV()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-xl shadow-md transition transform active:scale-95 cursor-pointer text-center text-base">
+                        📊 ประมวลผลและวิเคราะห์สูตรยาต้านไวรัส
+                    </button>
+                </div>
+
+                <div class="space-y-6">
+                    <div class="bg-white rounded-xl shadow-sm p-5 border border-slate-200 min-h-[380px] flex flex-col">
+                        <h3 class="text-base font-bold text-slate-900 mb-3 flex items-center gap-2 border-b border-slate-100 pb-2">
+                            <span class="text-indigo-600">🎯</span> ผลวินิจฉัยและแผนการจ่ายยา
+                        </h3>
+                        
+                        <div id="placeholder" class="text-center text-slate-400 my-auto p-4">
+                            <p class="text-4xl mb-2">📊</p>
+                            <p class="text-xs">ระบุข้อมูลผู้ป่วยและกดปุ่มด้านซ้าย <br>เพื่อเริ่มระบบวิเคราะห์ยาอัตโนมัติ</p>
+                        </div>
+
+                        <div id="resultView" class="hidden space-y-4 flex-1">
+                            <div id="alertBox" class="bg-amber-50 border-l-4 border-amber-500 text-amber-950 p-3 rounded-r-lg text-xs hidden">
+                                <span class="font-bold block text-amber-800">⚠️ แจ้งเตือนและข้อควรระวังสำคัญ:</span>
+                                <ul id="alertList" class="list-disc list-inside mt-1 space-y-1 text-slate-700"></ul>
+                            </div>
+
+                            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-emerald-950">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">สูตรยาและรูปแบบเม็ดที่ระบบจัดให้ (Prescription)</span>
+                                <div id="outRegimen" class="text-base font-bold mt-1 text-emerald-900 leading-snug"></div>
+                                <div id="outInstruction" class="text-xs mt-2 text-slate-800 bg-white/70 p-2.5 rounded border border-emerald-100 font-medium whitespace-pre-line leading-relaxed font-mono-custom"></div>
+                            </div>
+
+                            <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 text-xs text-slate-600">
+                                <span class="font-bold text-slate-700 block mb-1">เหตุผลเชิงลึกทางเภสัชกรรม (Clinical Rationale):</span>
+                                <p id="outRationale" class="leading-relaxed"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-900 text-slate-300 rounded-xl p-5 shadow-sm text-xs space-y-2">
+                        <h4 class="font-bold text-amber-400 uppercase tracking-wider mb-1">💡 โน้ตย่อความจำยารวม</h4>
+                        <p><strong class="text-slate-100">ยารวม TLD:</strong> สูตรแรกแกนหลัก (TDF) ห้ามใช้ถ้าคนไข้ไตเสื่อม</p>
+                        <p><strong class="text-slate-100">ยารวม KOCITAF:</strong> สูตรทางเลือกพรีเมียม (TAF) เซฟไตและกระดูกได้ดีที่สุด</p>
+                        <p><strong class="text-slate-100">Lopinavir+Ritonavir:</strong> ยาหลักสำหรับสูตรสอง (Second-line) เมื่อคนไข้ดื้อยา</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <hr class="border-slate-200">
+
+        <section id="guide-section" class="scroll-mt-6 max-w-3xl mx-auto bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="bg-teal-800 text-white p-5 flex items-center gap-3">
+                <span class="text-2xl bg-teal-700 p-2 rounded-lg">📖</span>
+                <div>
+                    <h2 class="text-lg font-bold">คู่มือการปรับยา ARV สำหรับโรงพยาบาลชุมชน</h2>
+                    <p class="text-xs text-teal-100">ทางลัดการปรับยา · ตรวจเช็กความถูกต้องและความปลอดภัยอย่างรวดเร็ว</p>
+                </div>
+            </div>
+
+            <div class="p-5 space-y-6">
+                <div class="bg-red-50 border-2 border-red-200 rounded-xl p-4">
+                    <span class="text-xs font-bold text-red-700 uppercase tracking-wider flex items-center gap-1.5 mb-2">
+                        <span class="w-2 height-2 rounded-full bg-red-600 block"></span> Red Flags — ตรวจสอบก่อนจ่ายยาทุกครั้ง
+                    </span>
+                    <div class="space-y-2 text-xs">
+                        <div class="bg-white border border-red-200 rounded-lg p-2.5 flex items-start gap-2">
+                            <span class="font-mono-custom font-bold bg-red-100 border border-red-200 text-red-700 px-1.5 py-0.5 rounded text-[10px]">01</span>
+                            <div><strong>ดื้อยาสูตรแรก (Treatment Failure)?</strong> <span class="text-amber-700 block sm:inline">→ ทิ้งยารวมทั้งหมด เปลี่ยนไปใช้ <strong class="text-red-700">Lopinavir/r</strong> ยืนพื้นทันที</span></div>
+                        </div>
+                        <div class="bg-white border border-red-200 rounded-lg p-2.5 flex items-start gap-2">
+                            <span class="font-mono-custom font-bold bg-red-100 border border-red-200 text-red-700 px-1.5 py-0.5 rounded text-[10px]">02</span>
+                            <div><strong>ไตเสื่อม CrCl &lt; 50?</strong> <span class="text-amber-700 block sm:inline">→ ห้ามใช้ยาแกน <strong class="text-red-700">TDF</strong> (เช่น TLD, TEE) เด็ดขาด</span></div>
+                        </div>
+                        <div class="bg-white border border-red-200 rounded-lg p-2.5 flex items-start gap-2">
+                            <span class="font-mono-custom font-bold bg-red-100 border border-red-200 text-red-700 px-1.5 py-0.5 rounded text-[10px]">03</span>
+                            <div><strong>ตับอักเสบบีร่วม (HBV+)?</strong> <span class="text-amber-700 block sm:inline">→ ห้ามขาดยาแกน <strong class="text-red-700">TDF หรือ TAF</strong> ในสูตรเด็ดขาด</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="border border-emerald-200 rounded-xl overflow-hidden">
+                        <div class="bg-emerald-50 px-4 py-3 border-b border-emerald-200 flex justify-between items-center">
+                            <div>
+                                <span class="bg-white border border-emerald-300 text-emerald-700 font-bold font-mono-custom text-[10px] px-2 py-0.5 rounded">FLOW 1</span>
+                                <h3 class="text-sm font-bold text-emerald-900 inline-block ml-1">ผู้ป่วยทั่วไป (First-Line)</h3>
+                            </div>
+                            <span class="text-[11px] text-emerald-700 font-medium">คัดกรองตามค่าไต CrCl</span>
+                        </div>
+                        <div class="p-3 bg-slate-50/50 space-y-2">
+                            <div class="bg-white border border-slate-200 rounded-lg p-3 border-l-4 border-emerald-500 text-xs">
+                                <div class="text-slate-400 font-mono-custom text-[10px] mb-0.5">🟢 CrCl ≥ 50 · ไตปกติ</div>
+                                <div class="font-bold text-sm text-slate-800">ยารวม TLD <span class="text-xs font-normal text-slate-500 font-mono-custom">(TDF / 3TC / DTG 300/300/50 mg)</span></div>
+                                <p class="text-slate-600 mt-1"><strong>สูตรมาตรฐานอันดับ 1</strong> — กดไวรัสดีที่สุด ทานง่าย 1 เม็ดก่อนนอน</p>
+                            </div>
+                            <div class="bg-white border border-slate-200 rounded-lg p-3 border-l-4 border-amber-500 text-xs">
+                                <div class="text-slate-400 font-mono-custom text-[10px] mb-0.5">🟡 CrCl 15–49 · ไตเสื่อม</div>
+                                <div class="font-bold text-sm text-slate-800">ยารวม KOCITAF <span class="text-xs font-normal text-slate-500 font-mono-custom">(DTG / FTC / TAF 50/200/25 mg)</span></div>
+                                <p class="text-slate-600 mt-1"><strong>สูตรถนอมไต</strong> — เปลี่ยนจาก TDF → TAF ปลอดภัย ไม่ต้องหักลดโดส</p>
+                            </div>
+                            <div class="bg-white border border-slate-200 rounded-lg p-3 border-l-4 border-blue-500 text-xs">
+                                <div class="text-slate-400 font-mono-custom text-[10px] mb-0.5">🔵 CrCl &lt; 15 · วิกฤต / รอฟอกไต</div>
+                                <div class="font-bold text-sm text-slate-800">ยาแยกเม็ด · DTG + AZT + 3TC <span class="text-xs font-normal text-slate-500 font-mono-custom">(50 / 100 / 150 mg)</span></div>
+                                <p class="text-slate-600 mt-1"><strong>บังคับแยกเม็ด</strong> — <span class="text-red-600 font-semibold">ลดโดส 3TC ลงครึ่งหนึ่ง</span> เพื่อป้องกันพิษสะสม</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="border border-amber-200 rounded-xl overflow-hidden">
+                        <div class="bg-amber-50 px-4 py-3 border-b border-amber-200 flex justify-between items-center">
+                            <div>
+                                <span class="bg-white border border-amber-300 text-amber-700 font-bold font-mono-custom text-[10px] px-2 py-0.5 rounded">FLOW 2</span>
+                                <h3 class="text-sm font-bold text-amber-900 inline-block ml-1">ผู้ป่วยดื้อยา (Second-Line)</h3>
+                            </div>
+                            <span class="text-[11px] text-amber-700 font-medium">VL &gt; 1,000 copies/mL</span>
+                        </div>
+                        <div class="p-3 bg-slate-50/50 space-y-2 text-xs">
+                            <div class="bg-white border border-slate-200 rounded-lg p-3 border-l-4 border-emerald-500">
+                                <div class="text-slate-400 font-mono-custom text-[10px] mb-0.5">🟢 CrCl ≥ 50 · ไตปกติ</div>
+                                <div class="font-bold text-slate-800">LPV/r + TDF/FTC <span class="font-mono-custom text-slate-500 font-normal">(200+50 / 300+200 mg)</span></div>
+                                <p class="text-slate-600 mt-1"><strong>แกน Lopinavir/Ritonavir</strong> + คู่แกน TDF + Emtricitabine</p>
+                            </div>
+                            <div class="bg-white border border-slate-200 rounded-lg p-3 border-l-4 border-amber-500">
+                                <div class="text-slate-400 font-mono-custom text-[10px] mb-0.5">🟡 CrCl &lt; 50 · ไตเสื่อม</div>
+                                <div class="font-bold text-slate-800">LPV/r + FTC/TAF <span class="font-mono-custom text-slate-500 font-normal">(200+50 / 200+25 mg)</span></div>
+                                <p class="text-slate-600 mt-1"><strong>แกน Lopinavir/Ritonavir</strong> + คู่แกน Emtricitabine + TAF (ถนอมไต)</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="border border-purple-200 rounded-xl overflow-hidden">
+                        <div class="bg-purple-50 px-4 py-3 border-b border-purple-200 flex justify-between items-center">
+                            <div>
+                                <span class="bg-white border border-purple-300 text-purple-700 font-bold font-mono-custom text-[10px] px-2 py-0.5 rounded">FLOW 3</span>
+                                <h3 class="text-sm font-bold text-purple-900 inline-block ml-1">กรณีเฉพาะกิจ (Special)</h3>
+                            </div>
+                            <span class="text-[11px] text-purple-700 font-medium">PrEP · Dual · น้ำหนักน้อย</span>
+                        </div>
+                        <div class="p-3 bg-slate-50/50 space-y-3 text-xs">
+                            <div class="bg-white border border-slate-200 rounded-lg p-3">
+                                <div class="font-bold text-slate-800 flex items-center gap-1 mb-1">🛡️ ยาป้องกัน (PrEP)</div>
+                                <p class="text-slate-600"><strong>เงื่อนไข:</strong> HIV Negative + ไตปกติ</p>
+                                <p class="text-slate-600"><strong>การจ่ายยา:</strong> <span class="text-teal-700 font-semibold">TDF + Emtricitabine (300+200)</span> วันละ 1 เม็ด</p>
+                            </div>
+                            <div class="bg-white border border-slate-200 rounded-lg p-3">
+                                <div class="font-bold text-slate-800 flex items-center gap-1 mb-1">✌️ สูตรยา 2 ตัว (Dual Regimen)</div>
+                                <p class="text-slate-600"><strong>เงื่อนไข:</strong> ไตปกติ · ไวรัสสงบ · ไม่เคยดื้อยา · ต้องการถนอมตับไตระยะยาว</p>
+                                <p class="text-slate-600"><strong>การจ่ายยา:</strong> <span class="text-purple-700 font-semibold">DTG (50) + Rilpivirine (25)</span></p>
+                                <p class="text-amber-700 mt-1 font-medium">⚠️ หมายเหตุ: ต้องรับประทานพร้อมอาหารมื้อหลักเท่านั้น</p>
+                            </div>
+                            <div class="bg-white border border-slate-200 rounded-lg p-3">
+                                <div class="font-bold text-slate-800 flex items-center gap-1 mb-1">⚖️ น้ำหนักตัว &lt; 40 kg</div>
+                                <p class="text-slate-600"><strong>เงื่อนไข:</strong> เดิมใช้สูตรแกน EFV แต่กังวลเรื่องขนาดรุนแรงเกินขนาดตัว</p>
+                                <p class="text-slate-600"><strong>การจ่ายยา:</strong> <span class="text-blue-700 font-semibold">Efavirenz (200) + TDF/FTC (300+200)</span> — เพื่อลดขนาด EFV ลงเหลือ 200 mg อย่างปลอดภัย</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-100 rounded-lg p-3 text-center text-xs text-slate-500 font-medium">
+                    💡 แนะนำให้บันทึกหน้านี้ไว้บนโทรศัพท์มือถือ เพื่อใช้งานเป็น Cheat Sheet คัดกรองเคสระหว่างปฏิบัติหน้าที่เวรได้อย่างสะดวกรวดเร็ว
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="text-center py-8 text-slate-400 text-xs border-t border-slate-200 mt-12">
+        <p>© 2026 Advanced Clinical Decision Support System. Hospital Formulary Comprehensive Integration.</p>
+    </footer>
+
+    <script>
+        function calculateAdvancedARV() {
+            const currentRegimen = document.getElementById('currentRegimen').value;
+            const crcl = parseFloat(document.getElementById('crcl').value);
+            const weight = parseFloat(document.getElementById('weight').value);
+            const hbsag = document.getElementById('hbsag').value;
+            
+            const isFailure = document.getElementById('treatmentFailure').checked;
+            const avoidTDF = document.getElementById('avoidTDF').checked;
+            const avoidEFV = document.getElementById('avoidEFV').checked;
+            const isAnemic = document.getElementById('hasAnemia').checked;
+            const avoidPI = document.getElementById('avoidPI').checked;
+            const allergyNNRTI = document.getElementById('allergyNNRTI').checked;
+            const severeHepatic = document.getElementById('severeHepatic').checked;
+            const isDual = document.getElementById('requestDual').checked;
+
+            let alerts = [];
+            let targetRegimen = "";
+            let targetInstruction = "";
+            let targetRationale = "";
+
+            let tdfContraindicated = (crcl < 50 || avoidTDF);
+            if (crcl < 50) {
+                alerts.push(`ระดับการกรองของไตบกพร่อง (CrCl: ${crcl} mL/min) < 50: เป็นข้อบ่งชี้ห้ามใช้ยาแกนหลัก TDF`);
+            } else if (avoidTDF) {
+                alerts.push(`ผู้ป่วยมีความเสี่ยงกระดูกพรุนรุนแรงหรือทนต่อ TDF ไม่ได้: ระบบจะหลีกเลี่ยงสูตรยาที่มี TDF`);
+            }
+
+            if (hbsag === 'positive') {
+                alerts.push(`HBV Co-infection (+): ต้องยืนพื้นยาที่คุมตับอักเสบบีได้ร่วมด้วยเสมอ (ห้ามขาดสาร TDF หรือ TAF ในสูตร)`);
+            }
+            if (isAnemic) {
+                alerts.push(`ตรวจพบภาวะแอนิเมีย (ซีด): มีข้อห้ามพิจารณาใช้หรือเริ่มยาแกน AZT เนื่องจากส่งผลกดไขกระดูกเพิ่มขึ้น`);
+            }
+            if (avoidPI && isFailure) {
+                alerts.push(`⚠️ ข้อพิจารณา: ผู้ป่วยมีภาวะไขมันสูง แต่เกิดภาวะดื้อยา จำเป็นต้องใช้ยาคุมกลุ่ม PI (Lopinavir+Ritonavir) อย่างระมัดระวัง ควบคู่กับการติดตาม Lipid Profile อย่างใกล้ชิด`);
+            }
+            if (allergyNNRTI) {
+                alerts.push(`ห้ามจ่ายยากลุ่ม NNRTI (Efavirenz, Rilpivirine) เนื่องจากมีประวัติแพ้ยาในกลุ่มนี้รุนแรง`);
+            }
+            if (severeHepatic) {
+                alerts.push(`ตรวจพบภาวะตับอักเสบรุนแรง: หลีกเลี่ยงยาที่มีระดับ Hepatotoxicity สูง และติดตามผลเอนไซม์ตับ (ALT/AST)`);
+            }
+
+            if (currentRegimen === 'PrEP_User') {
+                if (tdfContraindicated) {
+                    targetRegimen = "ไม่แนะนำให้ทำ PrEP ด้วยสูตรมาตรฐาน หรือพิจารณาส่งต่อแพทย์เฉพาะทาง";
+                    targetInstruction = "⚠️ ปฏิเสธการจ่าย TDF+Emtricitabine เนื่องจากตรวจพบข้อจำกัดเรื่องไตหรือกระดูก";
+                    targetRationale = "การทำ PrEP ยืนพื้นด้วยสาร TDF เมื่อผู้ป่วยมีข้อห้ามใช้จึงไม่สามารถจ่ายได้อย่างปลอดภัย";
+                } else {
+                    targetRegimen = "TDF+Emtricitabine (300+200 mg) [ยาคู่รวม PrEP]";
+                    targetInstruction = "💊 รับประทานวันละ 1 เม็ด ครั้งละ 1 ครั้ง เวลาเดียวกันสม่ำเสมอทุกวันเพื่อการป้องกันสูงสุด";
+                    targetRationale = "ใช้ยากลุ่ม TDF+Emtricitabine ซึ่งเป็นสูตรมาตรฐานสากลในการทำ Pre-Exposure Prophylaxis (PrEP) สำหรับผู้ที่มีผลเลือดเป็นลบและระดับไตทำงานปกติ";
+                }
+            }
+            else if (isFailure) {
+                if (!tdfContraindicated) {
+                    targetRegimen = "Lopinavir+Ritonavir (200+50 mg) + [TDF+Emtricitabine (300+200 mg)]";
+                    targetInstruction = "💊 Lopinavir+Ritonavir: รับประทานครั้งละ 2 เม็ด ทุก 12 ชั่วโมง (เช้า-เย็น) พร้อมอาหาร\n💊 TDF+Emtricitabine: รับประทานวันละ 1 เม็ด ครั้งละ 1 ครั้ง";
+                    targetRationale = "ผู้ป่วยล้มเหลวจากสูตรแรก (Treatment Failure) ระบบจึงขยับมาใช้ยาหลักสูตรสองคือ Lopinavir+Ritonavir ผสมร่วมกับยาคู่แกนหลัก TDF+Emtricitabine ที่มีในคลังเนื่องจากไตยังสามารถรับภาระยาได้ดี";
+                } else {
+                    targetRegimen = "Lopinavir+Ritonavir (200+50 mg) + [Emtricitabine+TAF (200/25 mg)]";
+                    targetInstruction = "💊 Lopinavir+Ritonavir: รับประทานครั้งละ 2 เม็ด ทุก 12 ชั่วโมง (เช้า-เย็น) พร้อมอาหาร\n💊 Emtricitabine+TAF: รับประทานวันละ 1 เม็ด ครั้งละ 1 ครั้ง";
+                    targetRationale = "ผู้ป่วยเข้าเกณฑ์ล้มเหลวจากสูตรแรกและมีข้อจำกัดทางไต/กระดูก ระบบจึงสลับมาใช้ยาหลักสูตรสอง Lopinavir+Ritonavir คู่กับ Emtricitabine+TAF เพื่อถนอมการทำงานของไตและเซฟเนื้อกระดูก";
+                }
+            }
+            else if (isDual) {
+                if (tdfContraindicated || allergyNNRTI) {
+                    targetRegimen = "ไม่แนะนำให้ทำ Dual Regimen ด้วยสูตรที่มี Rilpivirine";
+                    targetInstruction = "⚠️ โปรดส่งปรึกษาแพทย์เฉพาะทางเนื่องจากตรวจพบข้อห้ามใช้ทางคลินิก (เช่น ไตเสื่อม หรือ แพ้ NNRTI)";
+                    targetRationale = "สูตรยา 2 ตัวในคลังประกอบด้วย Rilpivirine ซึ่งเป็นยากลุ่ม NNRTI หากคนไข้แพ้ยากลุ่มนี้หรือไตทำงานบกพร่อง จะไม่สามารถจัดสูตรนี้ได้อย่างปลอดภัย";
+                } else {
+                    targetRegimen = "DTG (50 mg) + Rilpivirine (25 mg) [สูตรยาแยก 2 เม็ด]";
+                    targetInstruction = "💊 DTG (50 mg): รับประทาน 1 เม็ด วันละ 1 ครั้ง\n💊 Rilpivirine (25 mg): รับประทาน 1 เม็ด วันละ 1 ครั้ง **ต้องรับประทานพร้อมอาหารมื้อหลักเท่านั้นเพื่อการดูดซึมยา**";
+                    targetRationale = "ปรับเข้าสู่สูตรผ่อนคลาย (Dual Regimen) โดยใช้คู่ยาประสิทธิภาพสูง DTG ร่วมกับ Rilpivirine เหมาะสำหรับผู้ป่วยที่ไม่มีประวัติดื้อยาและต้องการลดจำนวนสารเคมีเพื่อถนอมอวัยวะภายในในระยะยาว";
+                }
+            }
+            else if (weight < 40 && (currentRegimen === 'TEE' || currentRegimen === 'other') && !allergyNNRTI && !avoidEFV) {
+                if (tdfContraindicated) {
+                    targetRegimen = "ส่งปรึกษาแพทย์เฉพาะทางเพื่อจัดยาแยกโดสต่ำจำเพาะราย";
+                    targetInstruction = "⚠️ ห้ามใช้ยาสำเร็จรูปเนื่องจากน้ำหนักตัวต่ำกว่าเกณฑ์ร่วมกับมีภาวะไตบกพร่อง";
+                    targetRationale = "น้ำหนักตัวที่น้อยร่วมกับไตเสื่อมทำให้การกระจายและการขับยาผิดปกติ ไม่ปลอดภัยต่อการคำนวณแบบสูตรเม็ดรวมสำเร็จรูป";
+                } else {
+                    targetRegimen = "Efavirenz (200 mg) + [TDF+Emtricitabine (300+200 mg)]";
+                    targetInstruction = "💊 Efavirenz (200 mg): รับประทาน 1 เม็ด วันละ 1 ครั้ง ก่อนนอน\n💊 TDF+Emtricitabine: รับประทาน วันละ 1 เม็ด ครั้งละ 1 ครั้ง";
+                    targetRationale = "เนื่องจากผู้ป่วยมีน้ำหนักตัวต่ำกว่า 40 กก. หากใช้ EFV ขนาดปกติ (600 มก.) จะเสี่ยงต่อการเกิดภาวะยาเกินขนาดและพิษต่อระบบประสาทรุนแรง ระบบจึงลดขนาดมาใช้ Efavirenz 200 mg ชนิดแยกเม็ดร่วมกับยาแกนหลักอย่างปลอดภัย";
+                }
+            }
+            else if (tdfContraindicated) {
+                if (crcl >= 15) {
+                    targetRegimen = "DTG/FTC/TAF (50/200/25 mg) [ยารวม KOCITAF]";
+                    targetInstruction = "💊 รับประทานสม่ำเสมอ วันละ 1 เม็ด ครั้งละ 1 ครั้ง พร้อมอาหารหรือก่อนนอน\n⚠️ รูปแบบเม็ดรวมสำเร็จรูป ไม่ต้องหักหรือปรับลดขนาดโดสเนื่องจาก TAF มีความปลอดภัยสูงต่อไตที่ CrCl > 15";
+                    targetRationale = "คนไข้มีข้อบ่งชี้ต้องหลีกเลี่ยง TDF ระบบจึงทำการสลับสูตรมาจ่าย [ยารวม KOCITAF] ซึ่งเปลี่ยนแกนจาก TDF มาใช้ TAF แทน ทำให้ลดความเป็นพิษต่อท่อไตและเนื้อกระดูกลงได้อย่างสมบูรณ์ โดยที่คนไข้ยังกินยารวมเม็ดเดียวได้เช่นเดิม";
+                } else {
+                    if (!isAnemic) {
+                        targetRegimen = "สูตรยาแยกเม็ดล้างไต: DTG (50 mg) + AZT (100 mg) + 3TC (150 mg)";
+                        targetInstruction = "💊 DTG (50 mg): กิน 1 เม็ด วันละ 1 ครั้ง\n💊 AZT (100 mg): กินครั้งละ 3 เม็ด (300 mg) ทุก 12 ชั่วโมง (เช้า-เย็น)\n💊 3TC (150 mg): ทานวันแรก 1 เม็ด วันต่อไปทานครั้งละ 'ครึ่งเม็ด' วันละครั้งตามเกณฑ์ฟอกไต";
+                        targetRationale = "ระดับไตเข้าสู่ระยะวิกฤต (CrCl < 15) จำเป็นต้องงดเว้นยารวมทุกชนิด ปรับสูตรมาใช้ยาแยกเม็ดโดยนำ AZT (100 mg) มาตั้งโดสเช้า-เย็นร่วมกับ DTG และปรับลดขนาดของสาร 3TC ลงเพื่อไม่ให้สะสมจนเกิดพิษในร่างกาย";
+                    } else {
+                        targetRegimen = "⚠️ วิกฤตข้อห้ามซ้อน: ไตเสื่อมรุนแรงร่วมกับภาวะซีด ไม่สามารถจัดสูตรได้";
+                        targetInstruction = "❌ ห้ามใช้ TDF, ห้ามใช้ TAF เม็ดรวม, ห้ามใช้ AZT เนื่องจากคนไข้ซีดรุนแรงและไตทำงานบกพร่องวิกฤต กรุณาส่งต่อแพทย์ผู้เชี่ยวชาญทันที";
+                        targetRationale = "ข้อห้ามใช้ทางคลินิกชนกันจนไม่สามารถนำยา 12 รายการในคลังมาผสมสูตรที่ปลอดภัยได้ จำเป็นต้องสั่งยากลุ่มอื่นนอกคลังเฉพาะราย";
+                    }
+                }
+            }
+            else {
+                if (currentRegimen === 'TEE' || avoidEFV || allergyNNRTI) {
+                    targetRegimen = "TDF/3TC/DTG (300/300/50 mg) [ยารวม TLD]";
+                    targetInstruction = "💊 เปลี่ยนมาทานยารวม TLD วันละ 1 เม็ด ครั้งละ 1 ครั้ง ก่อนนอน (เพื่อแก้ปัญหาหรือหลีกเลี่ยงยากลุ่มเดิมที่มี EFV)";
+                    targetRationale = "ผู้ป่วยไตทำงานปกติแต่ต้องการเลี่ยงกลุ่มยา EFV เนื่องจากผลข้างเคียงทางประสาทหรือประวัติแพ้ ระบบจึงเลือก [ยารวม TLD] ชนิดเม็ดรวมให้ตามแนวทางการรักษาหลักของประเทศ เนื่องจากมีกำแพงการดื้อยาที่สูงและปลอดภัยกว่า";
+                } else {
+                    targetRegimen = "คงสูตรยาเดิมไว้: TDF/3TC/DTG (300/300/50 mg) [ยารวม TLD]";
+                    targetInstruction = "💊 รับประทานวันละ 1 เม็ด ครั้งละ 1 ครั้ง ก่อนนอนในเวลาที่สม่ำเสมอเป็นประจำ";
+                    targetRationale = "ผู้ป่วยได้รับการรักษาด้วยสูตรเม็ดรวม TLD ที่มีประสิทธิภาพสูงสุดอยู่แล้ว ผลแลปไตทำงานปกติ ไม่มีเงื่อนไขแทรกซ้อนที่ต้องหลีกเลี่ยงยาตัวใด จึงแนะนำให้คงการรักษาตามแผนเดิม";
+                }
+            }
+
+            document.getElementById('placeholder').classList.add('hidden');
+            document.getElementById('resultView').classList.remove('hidden');
+
+            const alertBox = document.getElementById('alertBox');
+            const alertList = document.getElementById('alertList');
+            alertList.innerHTML = "";
+            if (alerts.length > 0) {
+                alertBox.classList.remove('hidden');
+                alerts.forEach(a => {
+                    const li = document.createElement('li');
+                    li.innerText = a;
+                    alertList.appendChild(li);
+                });
+            } else {
+                alertBox.classList.add('hidden');
+            }
+
+            document.getElementById('outRegimen').innerText = targetRegimen;
+            document.getElementById('outInstruction').innerText = targetInstruction;
+            document.getElementById('outRationale').innerText = targetRationale;
+        }
+    </script>
+</body>
+</html>
